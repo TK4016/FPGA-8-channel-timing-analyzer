@@ -1,8 +1,9 @@
 # -*- coding: utf-8 -*-
 import shutil, os
 
-sim_dir = r"D:\Documents\FPGA02workspace\sim"
-src_dir = r"D:\Documents\FPGA02workspace\src"
+BASE = os.path.dirname(os.path.abspath(__file__))
+sim_dir = os.path.join(BASE, "sim")
+src_dir = os.path.join(BASE, "src")
 os.makedirs(sim_dir, exist_ok=True)
 
 # 1) 拷贝我自己写的 3 个模块（已是 UTF-8）
@@ -11,8 +12,8 @@ for f in ["shift_gen.v", "trigger_compare.v", "capture_ctrl.v"]:
 
 # 2) 刘的 GBK 文件转成 UTF-8（无 BOM）
 gbk_files = [
-    (r"D:\xwechat_files\wxid_xm6qg535evf612_45c9\msg\file\2026-10\top_shift_ram(1).v", "top_shift_ram.v"),
-    (r"D:\xwechat_files\wxid_xm6qg535evf612_45c9\msg\file\2026-10\wave_ram(1).v",       "wave_ram.v"),
+    ("<外部输入>/top_shift_ram.v", "top_shift_ram.v"),
+    ("<外部输入>/wave_ram.v",      "wave_ram.v"),
 ]
 for src, dst in gbk_files:
     raw = open(src, "rb").read()

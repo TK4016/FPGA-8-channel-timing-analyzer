@@ -9,7 +9,7 @@ def show(name, text):
     out.append("=" * 70)
     out.append(text)
 
-docx_path = r"D:\xwechat_files\wxid_xm6qg535evf612_45c9\msg\file\2026-10\数字FPGA类-2-20261001-104102.docx"
+docx_path = "<外部输入>/数字FPGA类-2-题目.docx"
 doc = Document(docx_path)
 lines = []
 for p in doc.paragraphs:
@@ -23,15 +23,15 @@ for i, t in enumerate(doc.tables):
 show("docx 题目", "\n".join(lines))
 
 gbk_files = [
-    r"D:\xwechat_files\wxid_xm6qg535evf612_45c9\msg\file\2026-11\top_acq.v",
-    r"D:\xwechat_files\wxid_xm6qg535evf612_45c9\msg\file\2026-10\top_shift_ram(1).v",
-    r"D:\xwechat_files\wxid_xm6qg535evf612_45c9\msg\file\2026-10\tb_top_shift_ram(1).v",
-    r"D:\xwechat_files\wxid_xm6qg535evf612_45c9\msg\file\2026-11\top_shift_ram.xdc",
-    r"D:\programfiles\Vivado\projects\FPGA_02\FPGA_02.srcs\sources_1\new\top_shift_ram.v",
-    r"D:\programfiles\Vivado\projects\FPGA_02\FPGA_02.srcs\sources_1\new\vga_timing.v",
-    r"D:\programfiles\Vivado\projects\FPGA_02\FPGA_02.srcs\sources_1\new\cdc_latch.v",
-    r"D:\programfiles\Vivado\projects\FPGA_02\FPGA_02.srcs\sim_1\new\tb_vga_timing.v",
-    r"D:\programfiles\Vivado\projects\FPGA_02\FPGA_02.srcs\sim_1\new\tb_cdc_latch.v",
+    "<外部输入>/top_acq.v",
+    "<外部输入>/top_shift_ram.v",
+    "<外部输入>/tb_top_shift_ram.v",
+    "<外部输入>/top_shift_ram.xdc",
+    "<本地 Vivado 工程>/top_shift_ram.v",
+    "<本地 Vivado 工程>/vga_timing.v",
+    "<本地 Vivado 工程>/cdc_latch.v",
+    "<本地 Vivado 工程>/tb_vga_timing.v",
+    "<本地 Vivado 工程>/tb_cdc_latch.v",
 ]
 for f in gbk_files:
     raw = open(f, "rb").read()
@@ -48,6 +48,6 @@ for f in gbk_files:
         used = "utf-8(replace)"
     show(f + f"  [{used}]", text)
 
-with open(r"D:\Documents\FPGA02workspace\decoded_output.txt", "w", encoding="utf-8") as f:
+with open("decoded_output.txt", "w", encoding="utf-8") as f:
     f.write("\n".join(out))
 print("done, wrote", len(out), "lines")
