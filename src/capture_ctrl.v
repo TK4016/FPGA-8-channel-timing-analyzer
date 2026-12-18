@@ -2,8 +2,10 @@
 //=====================================================================
 // capture_ctrl —— 捕获状态机（"什么时候录、录多少、录完停"）
 //---------------------------------------------------------------------
-// 功能：平时自由滚写（环形缓存 640 格一直循环更新）；收到触发脉冲
+// 功能：平时自由滚写（环形缓存一直循环更新）；收到触发脉冲
 //       trig_pulse 后，再写满 DEPTH 个样点，然后停笔冻结（captured=1）。
+//       预触发版 RAM 是 1280 深、DEPTH 仍为 640：触发后再写 640 点，
+//       另外 640 点历史留在 RAM 里，供右/中触发窗口回看。
 // 架构：三段式状态机 IDLE → CAPTURE → DONE。
 //
 // 【2026-11-21 §21 修复】加 started 门控：
@@ -19,7 +21,8 @@
 //   （复位按下的那几拍 wr_en 保持 0，本来也不写）。
 //=====================================================================
 module capture_ctrl #(
-    parameter DEPTH = 640
+    parameter DEPTH    = 640,
+    parameter HIST_MIN = 0       // 触发前至少已采多少个有效历史点（预触发版用 640）
 )(
     input  wire       clk,
     input  wire       rst_n,
@@ -38,13 +41,27 @@ module capture_ctrl #(
     reg [1:0]  state;            // 当前状态
     reg [9:0]  sample_cnt;       // 计数已采了几个点（10 位，够数到 639）
 
-    // ---- 门控：至少出现过一次采样节拍，才认为信号源"已经动起来了" ----
+    // ---- 门控 1：至少出现过一次采样节拍，才认为信号源"已经动起来了" ----
     reg started;
     always @(posedge clk) begin
         if (!rst_n)         started <= 1'b0;
         else if (sample_en) started <= 1'b1;
     end
-    wire trig_ok = trig_pulse & started;      // ← 只认"真实样点"的触发
+
+    // ---- 门控 2：预触发历史已填满 ----
+    //   预触发版（HIST_MIN=640）里，触发前窗口最长要回看 639 个点；复位/换字/
+    //   换源后存储器内容还没被新数据写满时，禁止触发，避免右触发窗口里出现
+    //   复位值或上一次采集留下的旧点。旧顶层不传参数，HIST_MIN=0 保持原行为。
+    reg [10:0] hist_cnt;
+    always @(posedge clk) begin
+        if (!rst_n || restart)
+            hist_cnt <= 11'd0;
+        else if (sample_en && (hist_cnt < HIST_MIN))
+            hist_cnt <= hist_cnt + 1'b1;
+    end
+    wire hist_ready = (HIST_MIN == 0) ? 1'b1 : (hist_cnt >= HIST_MIN);
+
+    wire trig_ok = trig_pulse & started & hist_ready;  // ← 只认"真实样点且历史有效"的触发
 
     always @(posedge clk) begin
         if (!rst_n) begin

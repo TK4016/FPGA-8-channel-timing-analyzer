@@ -70,7 +70,7 @@ module tb_top_ext;
     integer text_seen = 0;
     integer period;
     integer i;
-    reg [9:0] cap_start;
+    reg [10:0] cap_start;
     reg [7:0] cap_byte;
 
     always @(posedge clk) begin

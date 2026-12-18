@@ -7,8 +7,9 @@
 //   clk_gear        : S4 按键切 100/50/20 kHz
 //   shift_gen_sel   : 3 个 shift_gen + 档位 mux
 //   auto_rearm      : DIP0 连续模式，捕获后自动重新等触发
-//   text_overlay    : VGA 底部 "TW=xx Fs=xxxkHz"
-//   其余            : 完全复用 src\ 里的旧模块（一行没改）
+//   text_overlay    : VGA 底部 "TW=xx Fs=xxxkHz T=±NNNNNus"
+//   其余            : 复用 src\ 里的模块；预触发分支把本文件的存储/渲染例化
+//                     参数化为 1280 深/11 位地址，基础模块默认仍是 640/10。
 //
 // 两个交付顶层 top_strict.v / top_unstrict.v 只是给 TRIG_STRICT 传不同值。
 //=====================================================================
@@ -48,6 +49,12 @@ module top_ext_core #(
     output wire       led_captured,
     output wire       led_hold
 );
+
+    // 预触发版：存储器放 1280 点 = 触发前历史 640 + 触发后 640。
+    // 显示窗口仍是 640 点；capture_ctrl 仍然只负责“触发后再写 640 点”。
+    localparam MEM_DEPTH = 1280;
+    localparam MEM_AW    = 11;
+    localparam WIN_DEPTH = 640;
 
     //=================================================================
     // 0) VGA 时序 / 帧首
@@ -140,7 +147,7 @@ module top_ext_core #(
         .trig_pulse(trig_pulse)
     );
 
-    capture_ctrl #(.DEPTH(640)) u_ctrl (
+    capture_ctrl #(.DEPTH(WIN_DEPTH), .HIST_MIN(WIN_DEPTH)) u_ctrl (
         .clk(clk), .rst_n(rst_n),
         .sample_en(shift_en), .trig_pulse(trig_pulse), .restart(restart_all),
         .wr_en(wr_en), .capturing(capturing), .captured(captured)
@@ -167,12 +174,18 @@ module top_ext_core #(
     // 外部（STEP=1）用 0/320/639 个样点；内置（STEP=40）用 0/8/15 个样点
     wire [9:0] offset = use_ext ? trig_px : (trig_px / STEP_INT);
 
-    wire [9:0]  wr_addr;
-    wire [10:0] start_sum  = {1'b0, wr_addr} + (11'd640 - {1'b0, offset});
-    wire [9:0]  start_addr = (start_sum >= 11'd640) ? (start_sum - 11'd640) : start_sum[9:0];
+    wire [MEM_AW-1:0] wr_addr;
+    // 触发后写 640 点后，wr_addr = T + 640 (mod 1280)；
+    // 窗口起点要的是 T - offset，所以 wr_addr + 640 - offset 再按 1280 回卷。
+    wire [11:0] start_sum  = {1'b0, wr_addr} + (12'd640 - {2'b0, offset});
+    wire [MEM_AW-1:0] start_addr = (start_sum >= 12'd1280)
+                                 ? (start_sum - 12'd1280)
+                                 : start_sum[MEM_AW-1:0];
 
-    wire [9:0] disp_base;
-    disp_window #(.DEPTH(640), .ROLL_FRAMES(ROLL_FRAMES)) u_win (
+    wire [MEM_AW-1:0] disp_base;
+    disp_window #(
+        .DEPTH(MEM_DEPTH), .ROLL_FRAMES(ROLL_FRAMES), .AW(MEM_AW)
+    ) u_win (
         .clk(clk), .rst_n(rst_n),
         .frame_start(frame_start),
         .hold(captured),
@@ -196,17 +209,19 @@ module top_ext_core #(
         else        cursor_samp <= use_ext ? cursor_x : (cursor_x / STEP_INT);
     end
 
-    wire [10:0] cursor_sum = {1'b0, disp_base} + {1'b0, cursor_samp};
-    wire [9:0]  cursor_rd_addr = (cursor_sum >= 11'd640) ? (cursor_sum - 11'd640) : cursor_sum[9:0];
+    wire [11:0] cursor_sum = {1'b0, disp_base} + {2'b0, cursor_samp};
+    wire [MEM_AW-1:0] cursor_rd_addr = (cursor_sum >= 12'd1280)
+                                       ? (cursor_sum - 12'd1280)
+                                       : cursor_sum[MEM_AW-1:0];
 
     //=================================================================
-    // 7) 640x8 环形缓存 + 两个渲染器
+    // 7) 1280x8 环形缓存（640 触发前 + 640 触发后）+ 两个渲染器
     //=================================================================
-    wire [9:0] rd_addr_int, rd_addr_ext;
+    wire [MEM_AW-1:0] rd_addr_int, rd_addr_ext;
     wire [7:0] rd_data_render, cur_data;
-    wire [9:0] rd_addr_render = use_ext ? rd_addr_ext : rd_addr_int;
+    wire [MEM_AW-1:0] rd_addr_render = use_ext ? rd_addr_ext : rd_addr_int;
 
-    wave_ram #(.DEPTH(640)) u_ram (
+    wave_ram #(.DEPTH(MEM_DEPTH), .AW(MEM_AW)) u_ram (
         .clk(clk), .rst_n(rst_n),
         .wr_en(wr_en), .wr_data(din), .wr_addr(wr_addr),
         .rd_addr(rd_addr_render),  .rd_data(rd_data_render),
@@ -217,7 +232,10 @@ module top_ext_core #(
     wire [11:0] rgb_int, rgb_ext;
     wire [11:0] rgb = use_ext ? rgb_ext : rgb_int;
 
-    wave_render #(.STEP(STEP_INT), .NSAMP(640/STEP_INT)) u_wave_int (
+    wave_render #(
+        .STEP(STEP_INT), .NSAMP(640/STEP_INT),
+        .DEPTH(MEM_DEPTH), .AW(MEM_AW)
+    ) u_wave_int (
         .clk(clk), .rst_n(rst_n),
         .pix_en(pix_en), .disp_en(disp_en),
         .pix_x(pix_x), .pix_y(pix_y),
@@ -227,7 +245,10 @@ module top_ext_core #(
         .rgb(rgb_int)
     );
 
-    wave_render_x #(.STEP(1), .NSAMP(640)) u_wave_ext (
+    wave_render_x #(
+        .STEP(1), .NSAMP(640),
+        .DEPTH(MEM_DEPTH), .AW(MEM_AW)
+    ) u_wave_ext (
         .clk(clk), .rst_n(rst_n),
         .pix_en(pix_en), .disp_en(disp_en),
         .pix_x(pix_x), .pix_y(pix_y),

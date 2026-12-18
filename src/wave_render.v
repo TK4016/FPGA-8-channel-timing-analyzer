@@ -21,21 +21,23 @@ module wave_render #(
     parameter NSAMP  = 16,     // 一屏样点数 = 640/STEP
     parameter ROW_H  = 60,     // 每通道行高 = 480/8
     parameter HI_OFF = 12,     // 高电平线在通道内第几行
-    parameter LO_OFF = 42      // 低电平线在通道内第几行
+    parameter LO_OFF = 42,     // 低电平线在通道内第几行
+    parameter DEPTH  = 640,    // 环形缓存深度（旧 top 用 640，预触发版用 1280）
+    parameter AW     = 10      // 地址位宽（DEPTH=1280 时用 11）
 )(
-    input  wire       clk,
-    input  wire       rst_n,
-    input  wire       pix_en,      // 像素使能
-    input  wire       disp_en,     // 可视区
-    input  wire [9:0] pix_x,       // 当前像素列
-    input  wire [9:0] pix_y,       // 当前像素行
-    input  wire [9:0] start_addr,  // 显示窗口起点（来自 top_shift_ram）
-    input  wire [9:0] trig_px,     // 触发点列
-    input  wire [9:0] cursor_x,    // 游标列
-    input  wire       hold,        // 冻结标志（基本要求暂未用，保留接口）
-    input  wire [7:0] rd_data,     // 渲染读口数据（晚 1 拍）
-    output reg  [9:0] rd_addr,     // 渲染读口地址
-    output reg  [11:0] rgb         // 12 位色 {R,G,B} 各 4 位
+    input  wire          clk,
+    input  wire          rst_n,
+    input  wire          pix_en,       // 像素使能
+    input  wire          disp_en,      // 可视区
+    input  wire [9:0]    pix_x,        // 当前像素列
+    input  wire [9:0]    pix_y,        // 当前像素行
+    input  wire [AW-1:0] start_addr,   // 显示窗口起点
+    input  wire [9:0]    trig_px,      // 触发点列
+    input  wire [9:0]    cursor_x,     // 游标列
+    input  wire          hold,         // 冻结标志（基本要求暂未用，保留接口）
+    input  wire [7:0]    rd_data,      // 渲染读口数据（晚 1 拍）
+    output reg  [AW-1:0] rd_addr,      // 渲染读口地址
+    output reg  [11:0]   rgb           // 12 位色 {R,G,B} 各 4 位
 );
 
     // ---- 1) 水平步进（只在 pix_en 时推进）----
@@ -61,13 +63,15 @@ module wave_render #(
     reg       lvl_d;                 // 上一个样点在本通道的电平
     wire      lvl = rd_data[ch_d2];  // 当前像素对应的样点电平（组合）
 
+    wire [AW:0] rd_sum = {1'b0, start_addr} + {{(AW-4){1'b0}}, sidx};
+
     // 【同步复位】rd_addr 直接驱动 BRAM 的读地址脚，异步复位会让 Vivado 报
     //   REQP-1840（复位期间地址脚乱跳，可能读坏内容，且不参与静态时序分析）。
     //   改成同步复位后地址只在时钟沿上变；对渲染没有影响（复位期间本来也不画像素）。
     always @(posedge clk) begin
         if (!rst_n) begin
             sub <= 6'd0; sidx <= 4'd0;
-            rd_addr <= 10'd0;
+            rd_addr <= {AW{1'b0}};
         end else if (pix_en && disp_en) begin
             // 【行首必须归零】sub/sidx 如果一路数过行消隐（800-640=160 列 = 4 个样点），
             // 下一行就会从第 3/4 个样点开始：画面按行错位，而且每帧又累计 4 个样点，
@@ -83,9 +87,9 @@ module wave_render #(
                     sidx <= (sidx == NSAMP - 1) ? 4'd0 : sidx + 1'b1;
                 end else
                     sub <= sub + 1'b1;
-                rd_addr <= (start_addr + {6'd0, sidx} >= 10'd640)
-                           ? (start_addr + {6'd0, sidx} - 10'd640)
-                           : (start_addr + {6'd0, sidx});
+                rd_addr <= (rd_sum >= DEPTH)
+                           ? (rd_sum - DEPTH)
+                           : rd_sum[AW-1:0];
             end
         end
     end

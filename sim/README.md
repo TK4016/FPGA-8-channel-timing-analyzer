@@ -3,6 +3,10 @@
 > 一句话：**设计源码只认 `src\`；`sim\` 只拿 testbench + 队友的两个文件。**
 > 这个目录里有一批"同名旧副本"，是早期直接在 sim 里写代码留下的，**不要加进 Vivado 工程**。
 
+> **分支 `feat/pretrigger-capture` 新增**：`tb_pretrigger.v`（1280 缓存真预触发逐点校验）
+> 和 `tb_trigger_word.v`（稳定字/过渡门控）。`wave_ram.v` 增加 `AW` 参数，默认仍为
+> 640/10；ext 顶层例化 1280/11，基础 `top.v`/`top_shift_ram.v` 不受影响。
+
 ---
 
 ## 1. 两个目录的分工

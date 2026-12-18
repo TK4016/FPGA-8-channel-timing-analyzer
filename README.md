@@ -7,6 +7,33 @@
 
 ---
 
+## 分支说明：`feat/pretrigger-capture`（真预触发 1280 缓存版）
+
+> 本分支从 `main` 切出，只验证“触发前样本必须真的在触发前采”的版本。
+> `top_strict` / `top_unstrict` 顶层与管脚不变；下面第 0~13 节描述主线，分支差异以本节和
+> [`docs/15-预触发捕获-1280缓存.md`](<docs/15-预触发捕获-1280缓存.md>) 为准。
+
+- **问题**：旧版 `top_ext_core` 的 IDLE 虽然一直自由写，但触发后 CAPTURE 仍写满 640 点，
+  640 深环形缓存的“触发前历史”会被新数据整圈覆盖；右/中触发窗口里的预触发段其实是
+  触发后数据的尾巴（walking-1 因为 640 是 8 的整数倍，看不出来）。
+- **改法（方案 B）**：ext 版环形缓存改为 **1280×8 = 640 点触发前历史 + 640 点触发后**。
+  触发后 `capture_ctrl` 仍只再写 640 点就冻结；显示窗口仍是 640 点。
+  冻结后按 S2 切左/中/右，三种位置都能取到真正的触发前/后样本。
+- **历史有效门控**：复位、换触发字、换源/换档后，先采满 640 个有效历史点（`HIST_MIN=640`）
+  才允许触发，避免右触发刚上电时窗口里出现复位值或旧数据。
+- **稳定字修复**：`trigger_word` 的 `tw`/`sw_sync` 使用稳定 10 ms 的 `sw_stable`；
+  复位后首轮确认前、换字过渡期间 `restart` 保持有效，压住 `capture_ctrl`，
+  非独热字上电/拨码中途不会再出现短暂误捕获。
+- **兼容性**：基础 `src/top.v` 和 `sim/top_shift_ram.v` 仍走默认 640 深度/10 位地址；
+  只有 `top_ext_core` 例化 1280 深度 / 11 位地址。
+- **验证**：`scripts\run_tb_ext.bat` 现在额外跑 `tb_pretrigger`（真预触发窗口逐点比对）
+  和 `tb_trigger_word`（稳定字/过渡门控）；`scripts\run_sim.bat` 基础回归同样通过。
+- **综合结果（2026-12-19）**：top_unstrict / top_strict = LUT 883 / 878，FF 605 / 605，
+  BRAM 均 2×RAMB18，WNS +0.443 / +0.445 ns，DRC/Methodology 均 0；
+  位流在 `build\top_unstrict.bit` / `build\top_strict.bit`（未烧板）。
+
+---
+
 ## 0. 30 秒速览
 
 **一句话**：用 20/50/100 kHz 三档采样 8 路数字信号（内置 walking-1 或 J5 外部 8 路），存进 640×8 环形 BRAM；拨码设 8 位触发字，8 路完全匹配时触发、再采满 640 点冻结；VGA 以 8 行不重叠方式显示波形，支持左/中/右三种触发位置、可左右移动的竖线游标、8 个 LED 实时显示游标处电平，并在屏幕底部叠加 `TW=xx Fs=xxxkHz T=±NNNNNus` 文字；DIP 切换单次/连续采集。全部逻辑运行在单一 100 MHz 时钟域，无 MMCM/PLL、无跨时钟域。
@@ -34,7 +61,7 @@
 | # | 功能 | 实现 |
 |---|---|---|
 | 1 | 8 路采样 | 内置 walking-1 自测源（`shift_gen`）；外部 J5 8 路（`input_sync` 两级同步） |
-| 2 | 拨码预置 8 位触发字 | `sw[7:0]` → `trigger_word`（两级同步 + one-hot/回落 + 稳定 10ms restart） |
+| 2 | 拨码预置 8 位触发字 | `sw[7:0]` → `trigger_word`（两级同步 + 稳定 10ms 的 `sw_stable` 作触发字 + one-hot/回落 + 同拍 restart；`tw_valid=0` 时 restart 持续有效压住 capture_ctrl） |
 | 3 | 8 路逐位比较触发 | `trigger_compare`：8 个 XNOR + 与树，匹配上升沿出 1 拍 `trig_pulse` |
 | 4 | 触发捕获 + 缓存一周期 | `capture_ctrl` IDLE/CAPTURE/DONE，采 640 点冻结；`wave_ram` 640×8 环形 |
 | 5 | VGA 8 行不重叠波形 | `vga_timing` + `wave_render`（内置 STEP=40）/ `wave_render_x`（外部 STEP=1） |
@@ -311,6 +338,7 @@ K3/L1（captured）灭的时间 = CAPTURE 640 点时间：
 1. 连续采集是**自动重触发**（冻结 100ms ↔ 重捕一帧），不是实时滚动；刷新率约 7~9Hz 随档位。
 2. 单 buffer + 帧首锁存：每次重捕有短暂"跳一格"显示（captured=1 到下一帧首之间用旧 base 读新 RAM）。
 3. 中/右触发对外部任意信号靠环形回绕凑预触发，窗口首尾可能跳变（内置 walking-1 640=8×80 无缝）。
+   - 本分支 `feat/pretrigger-capture` 已用 1280 深度 + 历史门控修复，见上方分支说明。
 4. 两个渲染器 `wave_render`/`wave_render_x` 是近重复副本，可后续合并成单一参数化模块。
 5. `tb_top_ext` 的 D 段（连续）是事件等待式断言，未精确检查保持时长/帧首对齐/单次不回绕。
 
@@ -338,7 +366,7 @@ scripts\build_ext.bat top_unstrict
 
 :: 仿真
 scripts\run_sim.bat        (5 个基础回归)
-scripts\run_tb_ext.bat     (tb_top_ext + tb_top_strict)
+scripts\run_tb_ext.bat     (tb_top_ext + tb_top_strict + tb_pretrigger + tb_trigger_word)
 
 :: 烧录（纯英文路径位流）
 scripts\program_ext.bat top_unstrict

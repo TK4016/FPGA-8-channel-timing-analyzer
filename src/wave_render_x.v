@@ -1,37 +1,37 @@
 `timescale 1ns / 1ps
 //=====================================================================
-// wave_render_x —— 【smoke 实验副本】支持"一屏 640 个样点"（STEP=1）
+// wave_render_x —— 外部源渲染（一屏 640 个样点，STEP=1）
 //---------------------------------------------------------------------
-// ⚠ 这不是主线文件。抄自 src\wave_render.v，只改了 4 处让 NSAMP 能到 640：
-//     1) sidx 4 位 → 10 位（否则只画前 16 个点）
-//     2) rd_addr 用 11 位算 start_addr+sidx 再回卷（STEP=1 时不溢出）
-//     3) 行首 sub <= (STEP==1) ? 0 : 1（否则 STEP=1 要数满 64 列才进一格）
-//     4) 跳变竖线条件抽成 edge_col（STEP=1 直接画，否则没有竖边）
-//   等外部显示验证 OK，再把这 4 处搬回 src\wave_render.v；在那之前
-//   **不许动 src\wave_render.v**，本文件也不单独改其余逻辑。
-//---------------------------------------------------------------------
-// 其余逻辑（颜色 / 行号 / 两级流水线 / 竖线判据）与主线逐行一致。
+// 最终 ext 版（top_ext_core）的外置渲染器；支持 NSAMP=640 的 4 处关键修改：
+//   1) sidx 4 位 → 10 位（否则只画前 16 个点）
+//   2) rd_addr 用 AW 位算 start_addr+sidx 再按 DEPTH 回卷（STEP=1 时不溢出）
+//   3) 行首 sub <= (STEP==1) ? 0 : 1（否则 STEP=1 要数满 64 列才进一格）
+//   4) 跳变竖线条件抽成 edge_col（STEP=1 直接画，否则没有竖边）
+// 预触发版 ext 顶层传 DEPTH=1280/AW=11；其余逻辑（颜色 / 行号 / 两级流水线 /
+// 竖线判据）与 wave_render 一致。
 //=====================================================================
 module wave_render_x #(
     parameter STEP   = 40,     // 每个样点占几列
     parameter NSAMP  = 16,     // 一屏样点数 = 640/STEP
     parameter ROW_H  = 60,     // 每通道行高 = 480/8
     parameter HI_OFF = 12,     // 高电平线在通道内第几行
-    parameter LO_OFF = 42      // 低电平线在通道内第几行
+    parameter LO_OFF = 42,     // 低电平线在通道内第几行
+    parameter DEPTH  = 1280,   // 环形缓存深度（预触发版）；旧调用可显式传 640
+    parameter AW     = 11      // 地址位宽（DEPTH=1280 时用 11）
 )(
-    input  wire       clk,
-    input  wire       rst_n,
-    input  wire       pix_en,      // 像素使能
-    input  wire       disp_en,     // 可视区
-    input  wire [9:0] pix_x,       // 当前像素列
-    input  wire [9:0] pix_y,       // 当前像素行
-    input  wire [9:0] start_addr,  // 显示窗口起点（来自 top_shift_ram）
-    input  wire [9:0] trig_px,     // 触发点列
-    input  wire [9:0] cursor_x,    // 游标列
-    input  wire       hold,        // 冻结标志（基本要求暂未用，保留接口）
-    input  wire [7:0] rd_data,     // 渲染读口数据（晚 1 拍）
-    output reg  [9:0] rd_addr,     // 渲染读口地址
-    output reg  [11:0] rgb         // 12 位色 {R,G,B} 各 4 位
+    input  wire          clk,
+    input  wire          rst_n,
+    input  wire          pix_en,       // 像素使能
+    input  wire          disp_en,      // 可视区
+    input  wire [9:0]    pix_x,        // 当前像素列
+    input  wire [9:0]    pix_y,        // 当前像素行
+    input  wire [AW-1:0] start_addr,   // 显示窗口起点
+    input  wire [9:0]    trig_px,      // 触发点列
+    input  wire [9:0]    cursor_x,     // 游标列
+    input  wire          hold,         // 冻结标志（基本要求暂未用，保留接口）
+    input  wire [7:0]    rd_data,      // 渲染读口数据（晚 1 拍）
+    output reg  [AW-1:0] rd_addr,      // 渲染读口地址
+    output reg  [11:0]   rgb           // 12 位色 {R,G,B} 各 4 位
 );
 
     // ---- 1) 水平步进（只在 pix_en 时推进）----
@@ -62,12 +62,12 @@ module wave_render_x #(
     // 【同步复位】rd_addr 直接驱动 BRAM 的读地址脚，异步复位会让 Vivado 报
     //   REQP-1840（复位期间地址脚乱跳，可能读坏内容，且不参与静态时序分析）。
     //   改成同步复位后地址只在时钟沿上变；对渲染没有影响（复位期间本来也不画像素）。
-    wire [10:0] rd_sum = {1'b0, start_addr} + sidx;   // 11 位算 (start_addr+sidx)
+    wire [AW:0] rd_sum = {1'b0, start_addr} + {1'b0, sidx};   // AW+1 位算 (start_addr+sidx)
 
     always @(posedge clk) begin
         if (!rst_n) begin
             sub <= 6'd0; sidx <= 10'd0;
-            rd_addr <= 10'd0;
+            rd_addr <= {AW{1'b0}};
         end else if (pix_en && disp_en) begin
             // 【行首必须归零】sub/sidx 如果一路数过行消隐（800-640=160 列 = 4 个样点），
             // 下一行就会从第 3/4 个样点开始：画面按行错位，而且每帧又累计 4 个样点，
@@ -85,8 +85,8 @@ module wave_render_x #(
                     sidx <= (sidx == NSAMP - 1) ? 10'd0 : sidx + 1'b1;
                 end else
                     sub <= sub + 1'b1;
-                // 用 11 位算 (start_addr + sidx) 再环形回绕，STEP=1 时也不会溢出
-                rd_addr <= (rd_sum >= 11'd640) ? (rd_sum - 11'd640) : rd_sum[9:0];
+                // 用 AW+1 位算 (start_addr + sidx) 再环形回绕，STEP=1 时也不会溢出
+                rd_addr <= (rd_sum >= DEPTH) ? (rd_sum - DEPTH) : rd_sum[AW-1:0];
             end
         end
     end

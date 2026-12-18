@@ -22,14 +22,15 @@
 //=====================================================================
 module disp_window #(
     parameter DEPTH       = 640,   // 环形缓存深度
-    parameter ROLL_FRAMES = 4      // 每几帧滚 1 个样点：1=60 点/秒，4=15 点/秒，8=7.5 点/秒
+    parameter ROLL_FRAMES = 4,     // 每几帧滚 1 个样点：1=60 点/秒，4=15 点/秒，8=7.5 点/秒
+    parameter AW          = 10     // 地址位宽；1280 深度时用 11
 )(
-    input  wire       clk,
-    input  wire       rst_n,
-    input  wire       frame_start,
-    input  wire       hold,
-    input  wire [9:0] start_addr,
-    output reg  [9:0] base
+    input  wire          clk,
+    input  wire          rst_n,
+    input  wire          frame_start,
+    input  wire          hold,
+    input  wire [AW-1:0] start_addr,
+    output reg  [AW-1:0] base
 );
 
     // ---- 滚动节拍：每 ROLL_FRAMES 帧一个 tick ----
@@ -44,12 +45,12 @@ module disp_window #(
     // ---- 窗口起点：只在帧首更新，一帧之内不动 ----
     always @(posedge clk) begin
         if (!rst_n)
-            base <= 10'd0;
+            base <= {AW{1'b0}};
         else if (frame_start) begin
             if (hold)
                 base <= start_addr;                            // 冻结：锁定捕获窗口
             else if (roll_tick)
-                base <= (base == DEPTH - 1) ? 10'd0 : base + 1'b1;  // 慢滚：每 ROLL_FRAMES 帧 +1
+                base <= (base == DEPTH - 1) ? {AW{1'b0}} : base + 1'b1;  // 慢滚：每 ROLL_FRAMES 帧 +1
         end
     end
 
