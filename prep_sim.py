@@ -10,7 +10,7 @@ os.makedirs(sim_dir, exist_ok=True)
 for f in ["shift_gen.v", "trigger_compare.v", "capture_ctrl.v"]:
     shutil.copy(os.path.join(src_dir, f), os.path.join(sim_dir, f))
 
-# 2) 刘的 GBK 文件转成 UTF-8（无 BOM）
+# 2) 队友的 GBK 文件转成 UTF-8（无 BOM）
 gbk_files = [
     ("<外部输入>/top_shift_ram.v", "top_shift_ram.v"),
     ("<外部输入>/wave_ram.v",      "wave_ram.v"),

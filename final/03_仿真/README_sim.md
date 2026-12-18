@@ -10,7 +10,7 @@
 | 目录 | 放什么 | 谁是真源 |
 |---|---|---|
 | `src\` | 我们自己写的 8 个 `.v` + `EGO1.xdc` | ✅ **唯一真源**，综合/仿真都从这里取 |
-| `sim\` | 4 个回归 tb、1 个专项 tb（`tb_render_edge`）、1 个诊断 tb（`tb_cursor_edge`）、队友刘的 2 个设计文件、仿真日志/波形快照 | tb 和队友文件有效；**同名旧副本已于 2026-11-19 清理删除** |
+| `sim\` | 4 个回归 tb、1 个专项 tb（`tb_render_edge`）、1 个诊断 tb（`tb_cursor_edge`）、队友的 2 个设计文件、仿真日志/波形快照 | tb 和队友文件有效；**同名旧副本已于 2026-11-19 清理删除** |
 
 ---
 
@@ -27,8 +27,8 @@ src\vga_timing.v
 src\wave_render.v
 src\cursor_ctrl.v
 src\top.v
-sim\top_shift_ram.v      ← 队友刘的，只有这一份
-sim\wave_ram.v           ← 队友刘的，只有这一份
+sim\top_shift_ram.v      ← 队友的，只有这一份
+sim\wave_ram.v           ← 队友的，只有这一份
 ```
 
 **约束（Constraints）：** `src\EGO1.xdc`

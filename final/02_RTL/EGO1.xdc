@@ -37,7 +37,7 @@ set_property -dict {PACKAGE_PIN V1  IOSTANDARD LVCMOS33} [get_ports key_left]
 # key_right = S0 右   → 游标右移
 set_property -dict {PACKAGE_PIN R11 IOSTANDARD LVCMOS33} [get_ports key_right]
 
-# 旧映射（刘的 xdc 里 mode_pulse 在 S0）：若想沿用，把上面三条换成下面三条
+# 旧映射（队友的 xdc 里 mode_pulse 在 S0）：若想沿用，把上面三条换成下面三条
 # key_mode = S0(R11), key_left = S1(R17), key_right = S2(R15)
 # set_property -dict {PACKAGE_PIN R11 IOSTANDARD LVCMOS33} [get_ports key_mode]
 # set_property -dict {PACKAGE_PIN R17 IOSTANDARD LVCMOS33} [get_ports key_left]
