@@ -242,7 +242,7 @@ set_run(r, "决赛答辩手册 · 10 分钟演讲 + 实物展示", size=14, bold
 p = doc.add_paragraph()
 p.paragraph_format.space_after = Pt(10)
 r = p.add_run()
-set_run(r, "2026 年 12 月 ｜ 参赛队：串联四个信号发生器 ｜ 黄楚琳 · 刘清文", size=9, color=GRAY)
+set_run(r, "2026 年 12 月 ｜ 参赛队：串联四个信号发生器 ｜ 队员A · 队员B", size=9, color=GRAY)
 border_bottom(p, color=BORDER, sz=10)
 
 para(doc, "本手册对应《8通道数字时序分析装置-决赛答辩-含连续采集.pptx》（16 页）。10 分钟版建议跳过第 2 页目录和第 14 页调试难点，把时间留给第 10 页现场演示和第 11 页连续采集。", size=9.5, color=GRAY, space_after=8)

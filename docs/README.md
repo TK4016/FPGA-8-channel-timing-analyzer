@@ -46,7 +46,7 @@
 
 ```
 src/     9 个源文件（8 个 .v + EGO1.xdc）—— 唯一真源，只改这里
-sim/     4 个回归 tb + tb_render_edge.v（专项）+ 刘的 top_shift_ram.v / wave_ram.v（UTF-8 副本）
+sim/     4 个回归 tb + tb_render_edge.v（专项）+ 队友的 top_shift_ram.v / wave_ram.v（UTF-8 副本）
 scripts/ build.bat（出 bit）/ program.bat（烧板）/ run_sim.bat（跑 4 个回归 tb）
 build/   构建产物：top.bit、utilization.rpt、utilization_hier.rpt、timing.rpt、build_summary.txt
 tools/   make_figures.py（重新生成本目录的 5 张图）
