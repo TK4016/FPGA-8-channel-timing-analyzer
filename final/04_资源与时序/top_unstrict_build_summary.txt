@@ -1,0 +1,5 @@
+top      = top_unstrict
+part     = xc7a35tcsg324-1
+WNS(ns)  = 0.748
+WHS(ns)  = 0.122
+bit      = D:/Documents/FPGA02workspace/build/top_unstrict.bit

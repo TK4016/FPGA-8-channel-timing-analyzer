@@ -1,0 +1,5 @@
+part        : xc7a35tcsg324-1
+top         : top
+bitstream   : build/top.bit
+WNS (setup) : 2.454 ns   (>= 0 means timing met)
+WHS (hold)  : 0.107 ns

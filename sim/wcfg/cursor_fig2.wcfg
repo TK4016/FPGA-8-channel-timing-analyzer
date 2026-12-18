@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<wave_config>
+   <wave_state>
+   </wave_state>
+   <db_ref_list>
+      <db_ref path="snap_tb_cursor.wdb" id="1">
+         <top_modules>
+            <top_module name="tb_cursor" />
+         </top_modules>
+      </db_ref>
+   </db_ref_list>
+   <zoom_setting>
+   </zoom_setting>
+   <column_width_setting>
+   </column_width_setting>
+   <WVObjectSize size="6" />
+   <wvobject fp_name="/tb_cursor/clk" type="logic">
+      <obj_property name="ElementShortName">clk</obj_property>
+      <obj_property name="ObjectShortName">clk</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_cursor/key_right" type="logic">
+      <obj_property name="ElementShortName">key_right</obj_property>
+      <obj_property name="ObjectShortName">key_right</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_cursor/u_d_right/key_s1" type="logic">
+      <obj_property name="ElementShortName">key_s1</obj_property>
+      <obj_property name="ObjectShortName">key_s1</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_cursor/u_d_right/key_s2" type="logic">
+      <obj_property name="ElementShortName">key_s2</obj_property>
+      <obj_property name="ObjectShortName">key_s2</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_cursor/right_pulse" type="logic">
+      <obj_property name="ElementShortName">right_pulse</obj_property>
+      <obj_property name="ObjectShortName">right_pulse</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_cursor/cursor_x" type="array">
+      <obj_property name="ElementShortName">cursor_x[9:0]</obj_property>
+      <obj_property name="ObjectShortName">cursor_x[9:0]</obj_property>
+      <obj_property name="Radix">UNSIGNED</obj_property>
+   </wvobject>
+</wave_config>
