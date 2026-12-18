@@ -22,8 +22,8 @@ from pptx.opc.constants import RELATIONSHIP_TYPE as RT
 from pptx.oxml.ns import qn
 from pptx.util import Inches, Pt
 
-SRC = Path(r"D:\xwechat_files\wxid_xm6qg535evf612_45c9\msg\file\2026-12\8 通道数字时序分析装置 · (1).pptx")
-OUT = Path(r"D:\Documents\FPGA02workspace\output\8通道数字时序分析装置-决赛答辩-含连续采集.pptx")
+SRC = Path("8 通道数字时序分析装置.pptx")
+OUT = Path("output/8通道数字时序分析装置-决赛答辩-含连续采集.pptx")
 
 GREEN = "00551F"
 GREEN2 = "3E7C4F"
