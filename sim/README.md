@@ -6,6 +6,9 @@
 > **分支 `feat/pretrigger-capture` 新增**：`tb_pretrigger.v`（1280 缓存真预触发逐点校验）
 > 和 `tb_trigger_word.v`（稳定字/过渡门控）。`wave_ram.v` 增加 `AW` 参数，默认仍为
 > 640/10；ext 顶层例化 1280/11，基础 `top.v`/`top_shift_ram.v` 不受影响。
+>
+> **分支 `feat/merged-strict-select` 新增**：`tb_top_merged.v`（T5 运行期切换
+> strict/unstrict）；`src\top_merged.v` 是新顶层，`src\top_merged_extra.xdc` 约束 T5。
 
 ---
 

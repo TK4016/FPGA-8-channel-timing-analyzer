@@ -3,7 +3,7 @@
 // top_ext_core —— 带外部源的完整功能核心（strict / unstrict 共用）
 //---------------------------------------------------------------------
 // 本文件只做"例化 + 连线"，功能都在下面的模块里：
-//   src_select      : 内置/外部源选择 + 拨码触发字（strict 由参数决定）
+//   src_select      : 内置/外部源选择 + 拨码触发字（strict 参数可被 strict_dip 运行时覆盖）
 //   clk_gear        : S4 按键切 100/50/20 kHz
 //   shift_gen_sel   : 3 个 shift_gen + 档位 mux
 //   auto_rearm      : DIP0 连续模式，捕获后自动重新等触发
@@ -11,7 +11,8 @@
 //   其余            : 复用 src\ 里的模块；预触发分支把本文件的存储/渲染例化
 //                     参数化为 1280 深/11 位地址，基础模块默认仍是 640/10。
 //
-// 两个交付顶层 top_strict.v / top_unstrict.v 只是给 TRIG_STRICT 传不同值。
+// top_strict.v / top_unstrict.v 用 TRIG_STRICT 固定模式；top_merged.v 用 T5 拨码
+// （strict_dip）在运行时切换。三者共用本核心。
 //=====================================================================
 module top_ext_core #(
     parameter TRIG_STRICT        = 1'b0,       // 0=非 one-hot 回落 0x80；1=严格
@@ -32,6 +33,7 @@ module top_ext_core #(
     input  wire       clk,
     input  wire       rst_n,
     input  wire [7:0] sw,          // 拨码 = 触发字
+    input  wire       strict_dip,  // 运行时模式：0=宽松，1=严格（T5）
     input  wire       key_mode,    // S2：触发位置
     input  wire       key_left,    // S3：游标左
     input  wire       key_right,   // S0：游标右
@@ -128,7 +130,7 @@ module top_ext_core #(
         .KEY_PRESS_LEVEL(KEY_PRESS_LEVEL),
         .USE_EXT_DEFAULT(USE_EXT_DEFAULT)
     ) u_src (
-        .clk(clk), .rst_n(rst_n), .sw(sw), .key_src(key_src),
+        .clk(clk), .rst_n(rst_n), .sw(sw), .strict_dip(strict_dip), .key_src(key_src),
         .ext_in(ext_in), .sig_out(sig_out),
         .din(din), .trigger_word(trigger_word),
         .use_ext(use_ext), .src_pulse(src_pulse), .tw_restart(tw_restart)

@@ -4,7 +4,7 @@
 //---------------------------------------------------------------------
 // 把原来散在 top 里的四件事收在一起：
 //   1) 外部 8 路两级同步（input_sync）
-//   2) 拨码两级同步 + 触发字有效性（trigger_word，STRICT 参数）
+//   2) 拨码两级同步 + 触发字有效性（trigger_word，STRICT 参数或 strict_dip 运行时模式）
 //   3) S1 按键翻转 use_ext（key_debounce）
 //   4) din / trigger_word 的二选一 mux
 //
@@ -23,6 +23,7 @@ module src_select #(
     input  wire       clk,
     input  wire       rst_n,
     input  wire [7:0] sw,          // 8 个拨码 = 触发字
+    input  wire       strict_dip,  // 运行时模式：0=宽松，1=严格
     input  wire       key_src,     // S1：源切换
     input  wire [7:0] ext_in,      // J5 外部 8 路（异步）
     input  wire [7:0] sig_out,     // 内置 walking-1
@@ -50,7 +51,7 @@ module src_select #(
         .ZERO_TO_80 (ZERO_TO_80),
         .RESTART_CNT(RESTART_CNT)
     ) u_tw (
-        .clk(clk), .rst_n(rst_n), .sw(sw),
+        .clk(clk), .rst_n(rst_n), .sw(sw), .strict_dip(strict_dip),
         .tw(tw_internal), .sw_sync(sw_sync),
         .one_hot(), .restart(tw_restart)
     );

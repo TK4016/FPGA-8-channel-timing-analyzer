@@ -1,14 +1,14 @@
 # =====================================================================
-# build_ext.tcl -- build top_strict / top_unstrict bitstreams
+# build_ext.tcl -- build top_strict / top_unstrict / top_merged bitstreams
 # ---------------------------------------------------------------------
 # Usage : vivado -mode batch -source build_ext.tcl -tclargs top_strict
-#         (or run scripts\build_ext.bat top_strict)
+#         (or run scripts\build_ext.bat top_strict|top_unstrict|top_merged)
 # Output under build\:
 #     <top>.bit, <top>_util.rpt, <top>_timing.rpt,
 #     <top>_drc.rpt, <top>_methodology.rpt, <top>_build_summary.txt
 #
 # Sources: src\ (old modules untouched + new ext modules) + sim\wave_ram.v
-# Constraints: src\EGO1.xdc + src\top_ext_extra.xdc
+# Constraints: src\EGO1.xdc + src\top_ext_extra.xdc (+ top_merged_extra.xdc for top_merged)
 # Keep this file ASCII-only.
 # =====================================================================
 
@@ -22,8 +22,8 @@ set top_name "top_unstrict"
 if {[llength $argv] > 0} {
     set top_name [lindex $argv 0]
 }
-if {$top_name ni {top_strict top_unstrict}} {
-    puts "!! unknown top '$top_name' (expect top_strict or top_unstrict)"
+if {$top_name ni {top_strict top_unstrict top_merged}} {
+    puts "!! unknown top '$top_name' (expect top_strict / top_unstrict / top_merged)"
     exit 1
 }
 
@@ -57,12 +57,17 @@ set rtl [list \
     [file join $src_dir top_ext_core.v] \
     [file join $src_dir top_strict.v] \
     [file join $src_dir top_unstrict.v] \
+    [file join $src_dir top_merged.v] \
     [file join $sim_dir wave_ram.v] ]
 
 add_files -norecurse $rtl
-add_files -fileset constrs_1 -norecurse [list \
+set constr_files [list \
     [file join $src_dir EGO1.xdc] \
     [file join $src_dir top_ext_extra.xdc] ]
+if {$top_name eq "top_merged"} {
+    lappend constr_files [file join $src_dir top_merged_extra.xdc]
+}
+add_files -fileset constrs_1 -norecurse $constr_files
 
 puts "== synth / impl / bitstream (a few minutes)"
 synth_design -top $top_name -part $part

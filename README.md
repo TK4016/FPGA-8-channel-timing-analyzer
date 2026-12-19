@@ -1,9 +1,40 @@
 # 8 通道数字时序分析装置 · 项目总览（最新版）
 
-> 生成时间：2026-12-18
+> 最后更新：2026-12-19
 > 作用：把工作区 `docs\` 里散落的一堆 md（00~13、设计亮点、README、项目交接、排障日志等）合并成一份最新总览。
 > 平台：EGO1（XC7A35T-1CSG324C，100 MHz 单时钟），Vivado 2020.2。
-> 最终交付顶层：`top_strict` / `top_unstrict` → `top_ext_core`（`src\top.v` 是旧基础版，不进最终 bit）。
+> 最终交付顶层：`top_strict` / `top_unstrict` → `top_ext_core`；本分支另有
+> `top_merged`（T5 运行时选 strict/unstrict，见下方分支说明）。`src\top.v` 是旧基础版，不进最终 bit。
+
+---
+
+## 分支说明：`feat/merged-strict-select`（T5 运行时切换 strict / unstrict）
+
+> 本分支基于 `feat/pretrigger-capture`（保留 1280 真预触发），把原来两个只差
+> `TRIG_STRICT` 参数的 `top_strict` / `top_unstrict` 合成一个 **`top_merged`**。
+> 仍保留原来的两个顶层作为对照，旧位流行为不受影响。
+
+- **T5 拨码**（小 DIP 最右第 8 位，官方 SW_DIP0，空闲位）：
+  - `strict_dip = 0`：宽松（内置源非独热回落 `0x80`）
+  - `strict_dip = 1`：严格（内置源非独热原样比较，永不触发）
+- **一个核心，不复制 BRAM**：`top_merged` 只例化一个 `top_ext_core`；运行时模式
+  由 `trigger_word` 的 `strict_dip` 决定。`top_strict` / `top_unstrict` 把
+  `strict_dip` 固定接 0（前者仍由 `TRIG_STRICT=1` 强制严格）。
+- **稳定切换**：`strict_dip` 与 8 位触发字一起做两级同步 + 10 ms 稳定确认；
+  换模式会写入同一套 `restart`，当前捕获会清掉并按新模式重新武装。
+- **原有功能保留**：U3 仍是单次/连续（`dip_cont`），8 个大拨码仍是触发字，
+  S1/S2/S3/S0/S4/S6、外部 8 路、VGA 和游标均不变。
+- **使用**：
+  ```cmd
+  scripts\build_ext.bat top_merged
+  scripts\program_ext.bat top_merged
+  ```
+- **验证**：`scripts\run_tb_ext.bat` 增加 `tb_top_merged`，覆盖上电严格、
+  T5=0 捕获、T5=1 清除旧捕获并保持滚动、再切回 T5=0 重捕。
+- **综合结果（2026-12-19）**：top_merged = LUT 901 / FF 609 / BRAM 2×RAMB18，
+  WNS +0.542 ns，WHS +0.038 ns，DRC/Methodology 均 0；
+  位流在 `build\top_merged.bit`（未烧板）。同时重新构建的 top_unstrict / top_strict：
+  LUT 883 / 880，FF 605 / 605，WNS +0.546 / +0.553 ns，DRC/Methodology 均 0。
 
 ---
 
@@ -28,15 +59,15 @@
   只有 `top_ext_core` 例化 1280 深度 / 11 位地址。
 - **验证**：`scripts\run_tb_ext.bat` 现在额外跑 `tb_pretrigger`（真预触发窗口逐点比对）
   和 `tb_trigger_word`（稳定字/过渡门控）；`scripts\run_sim.bat` 基础回归同样通过。
-- **综合结果（2026-12-19）**：top_unstrict / top_strict = LUT 883 / 878，FF 605 / 605，
-  BRAM 均 2×RAMB18，WNS +0.443 / +0.445 ns，DRC/Methodology 均 0；
-  位流在 `build\top_unstrict.bit` / `build\top_strict.bit`（未烧板）。
+- **综合结果（2026-12-19，合并版分支代码重新构建）**：top_unstrict / top_strict =
+  LUT 883 / 880，FF 605 / 605，BRAM 均 2×RAMB18，WNS +0.546 / +0.553 ns，
+  DRC/Methodology 均 0；位流在 `build\top_unstrict.bit` / `build\top_strict.bit`（未烧板）。
 
 ---
 
 ## 0. 30 秒速览
 
-**一句话**：用 20/50/100 kHz 三档采样 8 路数字信号（内置 walking-1 或 J5 外部 8 路），存进 640×8 环形 BRAM；拨码设 8 位触发字，8 路完全匹配时触发、再采满 640 点冻结；VGA 以 8 行不重叠方式显示波形，支持左/中/右三种触发位置、可左右移动的竖线游标、8 个 LED 实时显示游标处电平，并在屏幕底部叠加 `TW=xx Fs=xxxkHz T=±NNNNNus` 文字；DIP 切换单次/连续采集。全部逻辑运行在单一 100 MHz 时钟域，无 MMCM/PLL、无跨时钟域。
+**一句话**：用 20/50/100 kHz 三档采样 8 路数字信号（内置 walking-1 或 J5 外部 8 路），存进 1280×8 环形 BRAM（本分支 ext 版；旧基础版仍 640×8）；拨码设 8 位触发字，8 路完全匹配时触发、再采满 640 点冻结；VGA 以 8 行不重叠方式显示波形，支持左/中/右三种触发位置、可左右移动的竖线游标、8 个 LED 实时显示游标处电平，并在屏幕底部叠加 `TW=xx Fs=xxxkHz T=±NNNNNus` 文字；DIP 切换单次/连续采集。全部逻辑运行在单一 100 MHz 时钟域，无 MMCM/PLL、无跨时钟域。
 
 ### 最终指标（2026-12-17 构建，含游标时间文字）
 
@@ -84,7 +115,7 @@
 
 ## 2. 系统架构
 
-### 2.1 模块划分（最终 ext 版，22 个 RTL + 2 个 xdc）
+### 2.1 模块划分（最终 ext 版，23 个 RTL + 3 个 xdc；`top_merged` 用 T5）
 
 | 模块 | 一句话职责 | 关键输入 → 输出 |
 |---|---|---|
@@ -92,12 +123,12 @@
 | `shift_gen_sel` | 3×shift_gen（100/50/20k）+ 档位 mux | sel → shift_en, sig_out |
 | `clk_gear` | S4 循环 sel[1:0] + fs_khz | pulse → sel, fs_khz |
 | `input_sync` | 外部 8 路两级同步 | ext_in → ext_sync |
-| `trigger_word` | 拨码→触发字（one-hot/回落/restart） | sw → tw_internal, tw_restart |
-| `src_select` | S1 内置/外部二选一 + 触发字 | … → din, trigger_word, src_pulse |
+| `trigger_word` | 拨码 + `strict_dip` 稳定确认 → 触发字（one-hot/回落/restart） | sw, strict_dip → tw_internal, tw_restart |
+| `src_select` | S1 内置/外部二选一 + 触发字；透传 `strict_dip` | … → din, trigger_word, src_pulse |
 | `trigger_compare` | 8 位全等 + 上升沿单拍 | din, trigger_word → trig_pulse |
 | `capture_ctrl` | IDLE 自由滚写 / CAPTURE 640 / DONE 冻结 | sample_en, trig_pulse, restart → wr_en, capturing, captured |
 | `auto_rearm` | DIP 连续模式：保持 100ms 帧首 restart | dip_cont, captured, frame_start → restart |
-| `wave_ram` | 640×8 环形 BRAM，1 写 2 读 | wr_* → rd_data, rd_data2, wr_addr |
+| `wave_ram` | 环形 BRAM，1 写 2 读；默认 640×8，ext 预触发版 1280×8/11 位 | wr_* → rd_data, rd_data2, wr_addr |
 | `disp_window` | 帧首锁窗口起点，防撕裂/慢滚 | frame_start, hold, start_addr → disp_base |
 | `vga_timing` | 800×525，640×480@60 | clk → hsync, vsync, pix_x/y, pix_en, disp_en |
 | `wave_render` | 内置渲染 STEP=40/NSAMP=16 | pix_*, disp_base, rd_data → rd_addr, rgb_int |
@@ -232,9 +263,10 @@ captured=1（冻结显示）
 | **S5** | — | **PROG/擦除，禁用！** |
 | sw[7:0] | R1/N4/M4/R2/P2/P3/P4/P5 | 触发字 |
 | **DIP 小开关最左第 1 位** | **U3** | 0=单次，1=连续 |
+| **DIP 小开关最右第 8 位** | **T5** | `top_merged`：0=宽松，1=严格（旧 top 不用） |
 
 - 拨码：`sw[0]=R1`、`sw[7]=P5`。**以 OSD `TW=` 为准现场核对**（0x80 最高位、0x01 最低位；历史文档曾写反过位序）。
-- DIP 块：板上右侧大拨码旁边有个 8 位小黑 DIP，丝印 `SW(7 6 5 4 3 2 1 0)`、引脚 `(U3)(U2)(V2)(V5)(V4)(R3)(T3)(T5)`；**最左第 1 位 = U3 = 官方手册 SW_DIP7**（不是 SW_DIP0，SW_DIP0 是 T5）。ON=1（接通 3.3V），OFF=0（10k 下拉）。
+- DIP 块：板上右侧大拨码旁边有个 8 位小黑 DIP，丝印 `SW(7 6 5 4 3 2 1 0)`、引脚 `(U3)(U2)(V2)(V5)(V4)(R3)(T3)(T5)`；**最左第 1 位 = U3 = 官方手册 SW_DIP7**（不是 SW_DIP0，SW_DIP0 是 T5）。ON=1（接通 3.3V），OFF=0（10k 下拉）。`top_merged` 使用 **T5** 做 strict/unstrict 选择。
 - J5 外部 8 路：连续奇数脚 15/17/19/21/23/25/27/29 → `ext_in[0..7]` = B11/E15/D15/H16/F15/H14/E17/K13。
 
 ### LED 映射（状态灯别再搞混）
@@ -271,14 +303,14 @@ captured=1（冻结显示）
 | `tb_top_ext` | 内置捕获 / S1 切外部 / S4 三档 / VGA 文字 / DIP 连续 / S6 保源 / 游标 |
 | `tb_top_strict` | 0x0F 永不捕获、0x80 正常捕获 |
 
-命令：`scripts\run_sim.bat`（5 个基础）、`scripts\run_tb_ext.bat`（2 个扩展）。
+命令：`scripts\run_sim.bat`（5 个基础）、`scripts\run_tb_ext.bat`（5 个扩展）。
 
 ### 6.2 上板（关键判据）
 
 - 单次：DIP U3=OFF，按 S6 复位 → K3/L1 常亮、画面冻结、橙线显示。
 - 连续：DIP U3=ON → K3/L1 周期性闪烁、M1 互补；**用 20 kHz 档验收**（见 §7.3）。
 - 档位：S4 循环，OSD `Fs=100/50/20kHz`；外部 20kHz 档 CH0 混叠（Nyquist 现象）。
-- strict：拨非 one-hot（如 0x0F）永不触发、画面滚动（top_strict 独有）。
+- strict：拨非 one-hot（如 0x0F）永不触发、画面滚动（`top_strict`；或 `top_merged` 的 T5=1）。
 
 ---
 
@@ -363,10 +395,11 @@ K3/L1（captured）灭的时间 = CAPTURE 640 点时间：
 scripts\build_ext_both.bat
 :: 或单个
 scripts\build_ext.bat top_unstrict
+scripts\build_ext.bat top_merged
 
 :: 仿真
 scripts\run_sim.bat        (5 个基础回归)
-scripts\run_tb_ext.bat     (tb_top_ext + tb_top_strict + tb_pretrigger + tb_trigger_word)
+scripts\run_tb_ext.bat     (tb_top_ext + tb_top_strict + tb_pretrigger + tb_trigger_word + tb_top_merged)
 
 :: 烧录（纯英文路径位流）
 scripts\program_ext.bat top_unstrict
@@ -378,7 +411,7 @@ scripts\program_ext.bat top_unstrict
 
 ## 12. 关键文件位置
 
-- 源码（唯一真源，最终 ext 版）：`src/`（21 个 .v + 2 个 .xdc）+ `sim/wave_ram.v`
+- 源码（唯一真源，最终 ext 版）：`src/`（23 个 .v + 3 个 .xdc）+ `sim/wave_ram.v`
 - 仿真：`sim/`（7 个交付 tb + `tb_frame.v` 抓图用 + 队友 `top_shift_ram.v`/`wave_ram.v`）
 - 位流：`build/top_unstrict.bit`、`top_strict.bit`
 - Vivado 工程：本地纯英文路径工程（引用工作区 `src/`）

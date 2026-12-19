@@ -25,7 +25,7 @@ module tb_trigger_word;
         .ZERO_TO_80 (1'b0),
         .RESTART_CNT(8)
     ) dut (
-        .clk(clk), .rst_n(rst_n), .sw(sw),
+        .clk(clk), .rst_n(rst_n), .sw(sw), .strict_dip(1'b0),
         .tw(tw), .sw_sync(sw_sync), .one_hot(one_hot), .restart(restart)
     );
 

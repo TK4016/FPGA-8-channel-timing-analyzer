@@ -25,7 +25,7 @@ module tb_top_strict;
         .KEY_REPEAT_DELAY(100), .KEY_REPEAT_INTERVAL(50),
         .TW_RESTART_CNT(8), .DIV_100K(4), .DIV_50K(8), .DIV_20K(20)
     ) dut (
-        .clk(clk), .rst_n(rst_n), .sw(sw),
+        .clk(clk), .rst_n(rst_n), .sw(sw), .strict_dip(1'b0),
         .key_mode(key_mode), .key_left(key_left), .key_right(key_right),
         .key_src(key_src), .key_clk(key_clk), .dip_cont(dip_cont),
         .ext_in(ext_in),

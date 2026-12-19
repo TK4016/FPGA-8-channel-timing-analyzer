@@ -1,5 +1,5 @@
 @echo off
-REM program_ext.bat [top_strict^|top_unstrict] -- program build\<top>.bit
+REM program_ext.bat [top_strict^|top_unstrict^|top_merged] -- program build\<top>.bit
 REM Keep this file CRLF + pure ASCII.
 setlocal
 call "D:\programfiles\Vivado\Vivado\2020.2\settings64.bat" >nul 2>&1

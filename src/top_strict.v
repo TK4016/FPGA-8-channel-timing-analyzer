@@ -32,7 +32,7 @@ module top_strict (
         .ZERO_TO_80  (1'b1),
         .USE_EXT_DEFAULT(1'b0)
     ) u_core (
-        .clk(clk), .rst_n(rst_n), .sw(sw),
+        .clk(clk), .rst_n(rst_n), .sw(sw), .strict_dip(1'b0),
         .key_mode(key_mode), .key_left(key_left), .key_right(key_right),
         .key_src(key_src), .key_clk(key_clk), .dip_cont(dip_cont),
         .ext_in(ext_in),

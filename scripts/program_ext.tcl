@@ -1,5 +1,5 @@
 # =====================================================================
-# program_ext.tcl -- program build\<top>.bit (top_strict / top_unstrict)
+# program_ext.tcl -- program build\<top>.bit (top_strict / top_unstrict / top_merged)
 # Usage : scripts\program_ext.bat top_strict
 # =====================================================================
 set script_dir [file dirname [file normalize [info script]]]
@@ -9,8 +9,8 @@ set top_name "top_strict"
 if {[llength $argv] > 0} {
     set top_name [lindex $argv 0]
 }
-if {$top_name ni {top_strict top_unstrict}} {
-    puts "!! unknown top '$top_name' (expect top_strict or top_unstrict)"
+if {$top_name ni {top_strict top_unstrict top_merged}} {
+    puts "!! unknown top '$top_name' (expect top_strict / top_unstrict / top_merged)"
     exit 1
 }
 
@@ -26,8 +26,13 @@ set bit_m [file mtime $bit]
 set stale {}
 set srcs [concat \
     [glob -nocomplain -directory [file join $root src] -types f *.v] \
-    [glob -nocomplain -directory [file join $root src] -types f *.xdc] \
     [list [file join $root sim wave_ram.v]]]
+foreach x {EGO1.xdc top_ext_extra.xdc} {
+    lappend srcs [file join $root src $x]
+}
+if {$top_name eq "top_merged"} {
+    lappend srcs [file join $root src top_merged_extra.xdc]
+}
 foreach f $srcs {
     if {[file exists $f] && [file mtime $f] > $bit_m} {
         lappend stale $f

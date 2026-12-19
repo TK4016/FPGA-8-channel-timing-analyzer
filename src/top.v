@@ -79,7 +79,7 @@ module top #(
         .STRICT     (TRIG_STRICT),
         .RESTART_CNT(RESTART_CNT)
     ) u_tw (
-        .clk(clk), .rst_n(rst_n), .sw(sw),
+        .clk(clk), .rst_n(rst_n), .sw(sw), .strict_dip(1'b0),
         .tw(trigger_word), .sw_sync(sw_sync),
         .one_hot(sw_onehot), .restart(restart)
     );
