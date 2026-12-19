@@ -18,15 +18,24 @@
 - **D7｜改动落点**：必须落在「新分支/新文件」，**不动已上板验证的主文件**（`top_unstrict`/`top_strict`/`top_ext_core`/`wave_render*` 等）。
   理由：主文件已上板验证、回归风险高；沿用 docs/09 的「另起独立顶层、不改旧模块」约定。
   注意：当前工作区与原工程目录都**不是 git 仓库**，需先确认「branch」的具体机制（见 D7-机制）。
-- **D3｜FPGA 联动**：**③ FPGA 自测频 + 显示 `Fin=xxHz`**。
+- **D3｜FPGA 联动**：**③ FPGA 自测频 + 显示 `Fin=xxxxxHz`**。
   理由：真·测量、比「显示 Arduino 报的数」更硬，可当新发挥项；不接线、不改 Arduino，风险集中在 FPGA 单侧。
-  精度：100kHz 采样下 CH0≈22kHz，单周期测 ±20%，需多周期平均（N≈100 → ~0.2%）。
+  最终实现：不用采样点测频，改用 **100MHz 时钟 + 100ms 闸门**数 CH0 上升沿（分辨率 10Hz，CH0≈22.5kHz 时误差约 0.04%），
+  双 dabble 转 5 位 BCD 显示；`tb_freq_measure` 验证 25kHz → 25000。
 - **D7-机制｜branch 落地**：`git init` 建真分支 + 建 GitHub 仓库提交推送。
   理由：用户指定；需要先做一次基线提交（配 `.gitignore` 排除 build/sim 产物）+ GitHub 认证（gh 或 token）。
 
 ## 待定问题
 
 - D4：显示「美观」的方向——用户「再想想 / 有参考图」，暂缓，不阻塞方向 ①。
+
+## 实现进展（2026-12-18）
+
+- Arduino 交互版：`arduino_interactive/arduino_interactive.ino`（命令 `help/list/mode/freq/step/status`，模式 `counter/walking/lfsr/square`），未改动原 `arduino_signal_source`。
+- FPGA 频率测量：新增 `src/freq_measure.v`、`src/text_overlay_freq.v`、`src/font_rom_freq.v`、`src/top_ext_freq.v`、`src/top_freq.v`
+  （独立顶层，不改 `top_ext_core/top_unstrict/top_strict/wave_render`）。
+- 构建/仿真：`scripts/build_freq.bat` + `scripts/build_freq.tcl`；`sim/tb_freq_measure.v` 已 PASS；`top_freq` xelab 通过。
+- 分支：`feat/interactive-source-display`（已推送 GitHub）。
 
 ## 已查清的事实（无需再问用户）
 
