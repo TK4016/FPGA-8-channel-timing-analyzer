@@ -59,7 +59,7 @@ module tb_top_ext;
         .clk(clk), .rst_n(rst_n), .sw(sw), .strict_dip(1'b0),
         .key_mode(key_mode), .key_left(key_left), .key_right(key_right),
         .key_src(key_src), .key_clk(key_clk), .dip_cont(dip_cont),
-        .ext_in(ext_in),
+        .ext_in(ext_in), .freq_sel(3'b000),
         .vga_hs(vga_hs), .vga_vs(vga_vs),
         .vga_r(vga_r), .vga_g(vga_g), .vga_b(vga_b),
         .led(led), .led_capturing(led_capturing),

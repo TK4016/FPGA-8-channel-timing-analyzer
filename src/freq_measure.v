@@ -21,6 +21,7 @@ module freq_measure #(
     input  wire        clk,
     input  wire        rst_n,
     input  wire        sig_in,
+    input  wire        restart,   // 通道切换时清计数（同步单拍）
     output reg  [16:0] hz,
     output reg  [19:0] bcd
 );
@@ -44,6 +45,11 @@ module freq_measure #(
 
     always @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
+            gate_cnt   <= 24'd0;
+            edge_cnt   <= 14'd0;
+            raw        <= 14'd0;
+            start_conv <= 1'b0;
+        end else if (restart) begin
             gate_cnt   <= 24'd0;
             edge_cnt   <= 14'd0;
             raw        <= 14'd0;
@@ -84,6 +90,10 @@ module freq_measure #(
 
     always @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
+            conv_busy <= 1'b0; conv_cnt <= 5'd0;
+            bin_sh <= 17'd0; bcd_acc <= 20'd0; hz_latch <= 17'd0;
+            hz <= 17'd0; bcd <= 20'd0;
+        end else if (restart) begin
             conv_busy <= 1'b0; conv_cnt <= 5'd0;
             bin_sh <= 17'd0; bcd_acc <= 20'd0; hz_latch <= 17'd0;
             hz <= 17'd0; bcd <= 20'd0;

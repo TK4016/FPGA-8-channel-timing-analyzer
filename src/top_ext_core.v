@@ -42,6 +42,7 @@ module top_ext_core #(
     input  wire       key_clk,     // S4：100/50/20kHz 档位
     input  wire       dip_cont,    // DIP0：0=单次，1=连续
     input  wire [7:0] ext_in,      // J5 外部 8 路
+    input  wire [2:0] freq_sel,    // 测频通道选择：V4/R3/T3 = bit2/1/0
     output wire       vga_hs,
     output wire       vga_vs,
     output wire [3:0] vga_r,
@@ -262,14 +263,23 @@ module top_ext_core #(
     );
 
     //=================================================================
-    // 7.5) 外部 CH0 频率测量（100ms 闸门，集成在 1280 版核心内）
+    // 7.5) 外部频率测量（100ms 闸门；3 位拨码选择测哪一路 ext_in）
     //=================================================================
+    // 2 级同步 freq_sel，并检测变化（切换通道时清一次计数，避免跨通道混测）
+    reg [2:0] fs_s1, fs_s2, fs_d;
+    always @(posedge clk or negedge rst_n) begin
+        if (!rst_n) begin fs_s1 <= 3'd0; fs_s2 <= 3'd0; fs_d <= 3'd0; end
+        else        begin fs_s1 <= freq_sel; fs_s2 <= fs_s1; fs_d <= fs_s2; end
+    end
+    wire fs_change = (fs_s2 != fs_d);
+    wire freq_in   = ext_in[fs_s2];
+
     wire [16:0] fin_hz;
     wire [19:0] fin_bcd;
 
     freq_measure #(.CLK_HZ(100_000_000), .GATE_MS(100)) u_freq (
         .clk(clk), .rst_n(rst_n),
-        .sig_in(ext_in[0]),
+        .sig_in(freq_in), .restart(fs_change),
         .hz(fin_hz), .bcd(fin_bcd)
     );
 
@@ -328,7 +338,7 @@ module top_ext_core #(
         .neg(neg_r),
         .t4(bcd_r[19:16]), .t3(bcd_r[15:12]), .t2(bcd_r[11:8]),
         .t1(bcd_r[7:4]),   .t0(bcd_r[3:0]),
-        .fin_bcd(fin_bcd), .use_ext(use_ext),
+        .fin_bcd(fin_bcd), .use_ext(use_ext), .freq_sel(fs_s2),
         .text_on(text_on), .text_color(text_color)
     );
 

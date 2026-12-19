@@ -35,6 +35,7 @@ module top_merged #(
     input  wire       key_clk,
     input  wire       dip_cont,
     input  wire [7:0] ext_in,
+    input  wire [2:0] freq_sel,    // 测频通道选择：V4/R3/T3 = bit2/1/0
     output wire       vga_hs,
     output wire       vga_vs,
     output wire [3:0] vga_r,
@@ -60,7 +61,7 @@ module top_merged #(
         .clk(clk), .rst_n(rst_n), .sw(sw), .strict_dip(strict_dip),
         .key_mode(key_mode), .key_left(key_left), .key_right(key_right),
         .key_src(key_src), .key_clk(key_clk), .dip_cont(dip_cont),
-        .ext_in(ext_in),
+        .ext_in(ext_in), .freq_sel(freq_sel),
         .vga_hs(vga_hs), .vga_vs(vga_vs),
         .vga_r(vga_r), .vga_g(vga_g), .vga_b(vga_b),
         .led(led), .led_capturing(led_capturing),

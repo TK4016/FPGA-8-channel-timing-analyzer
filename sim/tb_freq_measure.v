@@ -29,7 +29,7 @@ module tb_freq_measure;
     end
 
     freq_measure #(.CLK_HZ(100_000_000), .GATE_MS(1)) dut (
-        .clk(clk), .rst_n(rst_n), .sig_in(sig_in),
+        .clk(clk), .rst_n(rst_n), .sig_in(sig_in), .restart(1'b0),
         .hz(hz), .bcd(bcd)
     );
 

@@ -1,18 +1,18 @@
 `timescale 1ns / 1ps
 //=====================================================================
-// text_overlay_freq —— 在 VGA 底部叠加一行 38 字符文字（含测频）
+// text_overlay_freq —— 在 VGA 底部叠加一行 39 字符文字（含测频）
 //---------------------------------------------------------------------
-// 内容：TW=xx Fs=100kHz T= 12345us Fin=22500Hz
+// 内容：TW=xx Fs=100kHz T= 12345us Fin2=22500Hz
 //   前 26 字符与 text_overlay 完全一致；
-//   后 12 字符 " Fin=xxxxxHz" 是外部 CH0 频率（use_ext=0 时全部显示空格）。
+//   后 13 字符 " Fin<ch>=xxxxxHz" 是所选通道频率（ch=0..7，use_ext=0 时全部空格）。
 //
-// 位置：X0=8, Y0=464，38*16 = 608 像素，x 8..615，正好落在 640 宽内。
+// 位置：X0=8, Y0=464，39*16 = 624 像素，x 8..631，正好落在 640 宽内。
 // 字库：font_rom_freq（在 font_rom 基础上补了 'i' 'n' '.'）
 //=====================================================================
 module text_overlay_freq #(
     parameter X0    = 8,
     parameter Y0    = 464,
-    parameter NCHAR = 38
+    parameter NCHAR = 39
 )(
     input  wire [9:0]  pixel_x,
     input  wire [9:0]  pixel_y,
@@ -25,6 +25,7 @@ module text_overlay_freq #(
     input  wire [3:0]  t1,
     input  wire [3:0]  t0,
     input  wire [19:0] fin_bcd,
+    input  wire [2:0]  freq_sel,   // 当前测频通道（显示为 Fin<ch>=）
     input  wire        use_ext,
     output wire        text_on,
     output wire [11:0] text_color
@@ -38,7 +39,7 @@ module text_overlay_freq #(
     wire in_area = (pixel_x >= X0[9:0]) && (pixel_x < ENDX[9:0]) &&
                    (pixel_y >= Y0[9:0]) && (pixel_y < Y0[9:0] + 16);
 
-    wire [5:0] ci  = lx[9:4];   // 第几个字符 0..37
+    wire [5:0] ci  = lx[9:4];   // 第几个字符 0..38
     wire [3:0] col = lx[3:0];   // 字符内第几列
     wire [3:0] row = ly[3:0];   // 字符内第几行
 
@@ -111,14 +112,15 @@ module text_overlay_freq #(
             6'd27: ch = use_ext ? 8'h46 : SP;                 // F
             6'd28: ch = use_ext ? 8'h69 : SP;                 // i
             6'd29: ch = use_ext ? 8'h6E : SP;                 // n
-            6'd30: ch = use_ext ? 8'h3D : SP;                 // =
-            6'd31: ch = !use_ext ? SP : (fl4 ? SP : (8'h30 + {4'd0, f4}));
-            6'd32: ch = !use_ext ? SP : (fl3 ? SP : (8'h30 + {4'd0, f3}));
-            6'd33: ch = !use_ext ? SP : (fl2 ? SP : (8'h30 + {4'd0, f2}));
-            6'd34: ch = !use_ext ? SP : (fl1 ? SP : (8'h30 + {4'd0, f1}));
-            6'd35: ch = !use_ext ? SP : (8'h30 + {4'd0, f0});
-            6'd36: ch = use_ext ? 8'h48 : SP;                 // H
-            6'd37: ch = use_ext ? 8'h7A : SP;                 // z
+            6'd30: ch = use_ext ? (8'h30 + {5'd0, freq_sel}) : SP;  // 通道号 0..7
+            6'd31: ch = use_ext ? 8'h3D : SP;                 // =
+            6'd32: ch = !use_ext ? SP : (fl4 ? SP : (8'h30 + {4'd0, f4}));
+            6'd33: ch = !use_ext ? SP : (fl3 ? SP : (8'h30 + {4'd0, f3}));
+            6'd34: ch = !use_ext ? SP : (fl2 ? SP : (8'h30 + {4'd0, f2}));
+            6'd35: ch = !use_ext ? SP : (fl1 ? SP : (8'h30 + {4'd0, f1}));
+            6'd36: ch = !use_ext ? SP : (8'h30 + {4'd0, f0});
+            6'd37: ch = use_ext ? 8'h48 : SP;                 // H
+            6'd38: ch = use_ext ? 8'h7A : SP;                 // z
             default: ch = 8'h20;
         endcase
     end
