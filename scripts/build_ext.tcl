@@ -54,6 +54,9 @@ set rtl [list \
     [file join $src_dir src_select.v] \
     [file join $src_dir text_overlay.v] \
     [file join $src_dir font_rom.v] \
+    [file join $src_dir text_overlay_freq.v] \
+    [file join $src_dir font_rom_freq.v] \
+    [file join $src_dir freq_measure.v] \
     [file join $src_dir top_ext_core.v] \
     [file join $src_dir top_strict.v] \
     [file join $src_dir top_unstrict.v] \

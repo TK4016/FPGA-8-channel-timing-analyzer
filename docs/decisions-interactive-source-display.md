@@ -29,13 +29,14 @@
 
 - D4：显示「美观」的方向——用户「再想想 / 有参考图」，暂缓，不阻塞方向 ①。
 
-## 实现进展（2026-12-18）
+## 实现进展（2026-12-18 / 12-19）
 
 - Arduino 交互版：`arduino_interactive/arduino_interactive.ino`（命令 `help/list/mode/freq/step/status`，模式 `counter/walking/lfsr/square`），未改动原 `arduino_signal_source`。
-- FPGA 频率测量：新增 `src/freq_measure.v`、`src/text_overlay_freq.v`、`src/font_rom_freq.v`、`src/top_ext_freq.v`、`src/top_freq.v`
-  （独立顶层，不改 `top_ext_core/top_unstrict/top_strict/wave_render`）。
-- 构建/仿真：`scripts/build_freq.bat` + `scripts/build_freq.tcl`；`sim/tb_freq_measure.v` 已 PASS；`top_freq` xelab 通过。
-- 分支：`feat/interactive-source-display`（已推送 GitHub）。
+- FPGA 频率测量：`src/freq_measure.v`、`src/text_overlay_freq.v`、`src/font_rom_freq.v`；`sim/tb_freq_measure.v` 已 PASS。
+- 2026-12-19：基于 `feat/pretrigger-capture`（1280 深缓存 + `top_merged`）新建 `feat/merged-interactive-freq`，
+  合入交互式信号源 + 测频，并把 `freq_measure` + `text_overlay_freq` 直接接入新的 `top_ext_core`；
+  `top_merged` / `top_strict` / `top_unstrict` 自动带 `Fin=`；原临时 `top_freq`/`top_ext_freq` 与 `build_freq`/`program_freq` 已删除，
+  构建/烧录复用 `scripts/build_ext.bat top_merged` / `program_ext.bat top_merged`。
 
 ## 已查清的事实（无需再问用户）
 

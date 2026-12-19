@@ -7,7 +7,8 @@
 //   clk_gear        : S4 按键切 100/50/20 kHz
 //   shift_gen_sel   : 3 个 shift_gen + 档位 mux
 //   auto_rearm      : DIP0 连续模式，捕获后自动重新等触发
-//   text_overlay    : VGA 底部 "TW=xx Fs=xxxkHz T=±NNNNNus"
+//   freq_measure    : 外部 CH0 频率测量（100ms 闸门，10Hz 分辨率）
+//   text_overlay_freq: VGA 底部 "TW=xx Fs=xxxkHz T=±NNNNNus Fin=xxxxxHz"
 //   其余            : 复用 src\ 里的模块；预触发分支把本文件的存储/渲染例化
 //                     参数化为 1280 深/11 位地址，基础模块默认仍是 640/10。
 //
@@ -261,7 +262,19 @@ module top_ext_core #(
     );
 
     //=================================================================
-    // 8) VGA 文字：TW=xx Fs=xxxkHz T=-123us（叠在底部空白区）
+    // 7.5) 外部 CH0 频率测量（100ms 闸门，集成在 1280 版核心内）
+    //=================================================================
+    wire [16:0] fin_hz;
+    wire [19:0] fin_bcd;
+
+    freq_measure #(.CLK_HZ(100_000_000), .GATE_MS(100)) u_freq (
+        .clk(clk), .rst_n(rst_n),
+        .sig_in(ext_in[0]),
+        .hz(fin_hz), .bcd(fin_bcd)
+    );
+
+    //=================================================================
+    // 8) VGA 文字：TW=xx Fs=xxxkHz T=-123us Fin=xxxxxHz（叠在底部空白区）
     //=================================================================
     // 游标相对触发点的时间：t_us = |cursor_samp - offset| * Ts(us)
     //   offset 是触发样点在窗口内的索引（内置 0/8/15，外部 0/320/639）
@@ -309,12 +322,13 @@ module top_ext_core #(
     wire        text_on;
     wire [11:0] text_color;
 
-    text_overlay u_text (
+    text_overlay_freq u_text (
         .pixel_x(pix_x), .pixel_y(pix_y),
         .trigger_word(trigger_word), .fs_khz(fs_khz),
         .neg(neg_r),
         .t4(bcd_r[19:16]), .t3(bcd_r[15:12]), .t2(bcd_r[11:8]),
         .t1(bcd_r[7:4]),   .t0(bcd_r[3:0]),
+        .fin_bcd(fin_bcd), .use_ext(use_ext),
         .text_on(text_on), .text_color(text_color)
     );
 
